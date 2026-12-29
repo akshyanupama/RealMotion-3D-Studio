@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.realmotion.studio"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.realmotion.studio"
