@@ -133,12 +133,10 @@ private fun RealMotionApp() {
                                 node.playingAnimations.clear()
                                 node.animator.applyAnimation(selectedClip, pausedSeconds)
                                 node.animator.updateBoneMatrices()
-                                node.requestRender()
                             }
                         } else {
                             val start = System.nanoTime() - (pausedSeconds * 1_000_000_000L).toLong()
                             node.playingAnimations[selectedClip] = ModelNodeImpl.PlayingAnimation(startTime = start)
-                            node.requestRender()
                         }
                         isPlaying = !isPlaying
                     }
