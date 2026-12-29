@@ -15,7 +15,7 @@ The app requires Android 7.0 (API 24) or newer and OpenGL ES 3.0. A debug APK is
 
 ## Build locally
 
-Install JDK 17 and Android SDK Platform 36, then run:
+Install JDK 17 and Android SDK Platform 37, then run:
 
 ```bash
 ./gradlew assembleDebug
