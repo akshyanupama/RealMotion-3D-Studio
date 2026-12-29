@@ -1,35 +1,43 @@
-# RealMotion 3D Studio (Android starter)
+# RealMotion 3D Studio
 
-An Android/Kotlin + Jetpack Compose starter for viewing and playing rigged 3D character animation clips.
+An Android character-animation viewer built with Kotlin, Jetpack Compose, SceneView, and Filament.
+The app opens with an offline, rigged human character and offers playback controls for its embedded
+animation clips.
 
-## Included
-- Native Android project
-- SceneView + Filament real-time 3D renderer
-- GLB/glTF model loading
-- Touch camera interaction provided by SceneView
-- Animation clip selection and play/pause controls
-- Dark studio-style interface
+## Features
 
-## Important: add a human character
-This repository does not bundle a commercial human model. Use a model you own or have permission to use.
-It must be a rigged `.glb` with animation clips embedded.
+- Bundled CC0 full-body humanoid GLB; no network access is needed for the default character.
+- Named Idle, Walk, Run, Dance, and Jump clips plus previous/next navigation through all clips.
+- Play/pause controls, camera orbit/pan/zoom gestures, and touch controls to move the character.
+- Import a GLB or glTF. For a glTF that references external buffers or textures, select the
+  `.gltf` file and all referenced files together in the Android file picker.
+- Loading progress and readable errors for models that cannot be opened.
 
-1. Open `app/src/main/java/com/realmotion/studio/MainActivity.kt`.
-2. Replace `HUMAN_MODEL_URL` with a direct HTTPS URL to your animated `.glb`.
-3. Or put the model at `app/src/main/assets/models/human.glb` and change the constant to `models/human.glb`.
-4. Open the project in Android Studio and sync Gradle.
+## Bundled character and license
 
-## Build requirements
-- Android Studio compatible with Android Gradle Plugin 9.4.1
-- JDK 21
-- Android SDK compile API 37
-- Android device API 24+ with OpenGL ES 3.0
+`app/src/main/assets/models/human_male.glb` is a rigged, textured Quaternius Superhero Male
+character with 86 embedded animation clips. The character and animations are assembled from
+Quaternius's Universal Base Characters and Universal Animation Library packs, each released under
+CC0 1.0. The GLB used here is the merged `human_male.glb` from the documented
+[no-Blender merge pipeline](https://github.com/NafisRayan/Animate-Rigged-Humanoid-No-Blender).
 
-## GitHub
-Create a new GitHub repository, then upload this folder or push it with Git.
+Sources:
 
-## Current scope
-This is a starter MVP, not a finished professional animation suite. It previews a rigged character and plays animation clips. Character sculpting, custom rigging, facial/lip-sync tools, timeline/keyframe editing, audio recording, and MP4 rendering/export still need to be implemented and tested.
+- [Quaternius Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html)
+- [Quaternius Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html)
+- [Quaternius Universal Animation Library 2](https://quaternius.com/packs/universalanimationlibrary2.html)
+- [CC0 1.0 license](https://creativecommons.org/publicdomain/zero/1.0/)
 
-## Rendering engine
-SceneView is open-source under Apache-2.0 and uses Google's Filament renderer. Check the licenses of any 3D models, textures, motion-capture clips, and audio you add.
+The pack licenses and source details are recorded in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+## Build
+
+Use JDK 21, Android SDK API 37, and Gradle 9.4.1:
+
+```sh
+gradle assembleDebug
+gradle connectedDebugAndroidTest
+```
+
+The GitHub Actions workflow builds a debug APK, runs the model-playback smoke test on an Android
+emulator, and publishes the APK as a workflow artifact.
