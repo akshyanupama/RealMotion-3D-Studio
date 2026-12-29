@@ -23,13 +23,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.sceneview.ModelLoadState
+import io.github.sceneview.loaders.ModelLoader
 import io.github.sceneview.SceneView
 import io.github.sceneview.math.Position
+import io.github.sceneview.model.ModelInstance
+import io.github.sceneview.model.model
 import io.github.sceneview.node.ModelNode as ModelNodeImpl
 import io.github.sceneview.rememberEngine
-import io.github.sceneview.rememberModelLoadState
 import io.github.sceneview.rememberModelLoader
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -40,6 +42,12 @@ import java.io.IOException
 import java.util.UUID
 
 private const val DEFAULT_MODEL_LOCATION = "models/human_male.glb"
+
+private sealed interface CharacterModelState {
+    data object Loading : CharacterModelState
+    data class Ready(val instance: ModelInstance) : CharacterModelState
+    data class Failed(val message: String) : CharacterModelState
+}
 
 private data class AnimationPreset(val label: String, val clipName: String)
 
@@ -98,17 +106,14 @@ private fun RealMotionApp() {
         }
     }
 
-    val modelState = key(retryToken) {
-        val directory = importedDirectory
-        if (directory == null) {
-            rememberModelLoadState(modelLoader, modelLocation)
-        } else {
-            rememberModelLoadState(modelLoader, modelLocation) { resourceName ->
-                resolveImportedResource(directory, resourceName)
-            }
+    val directory = importedDirectory
+    val modelState = key(modelLocation, retryToken) {
+        rememberCharacterModelState(modelLoader, modelLocation) { resourceName ->
+            directory?.let { resolveImportedResource(it, resourceName) }
+                ?: ModelLoader.getFolderPath(modelLocation, resourceName)
         }
     }
-    val modelInstance = (modelState as? ModelLoadState.Ready)?.instance
+    val modelInstance = (modelState as? CharacterModelState.Ready)?.instance
     val nodeRef = remember(modelInstance) { arrayOfNulls<ModelNodeImpl>(1) }
     var animationNames by remember(modelInstance) { mutableStateOf(emptyList<String>()) }
     var selectedClip by remember(modelInstance) { mutableIntStateOf(0) }
@@ -190,29 +195,24 @@ private fun RealMotionApp() {
                     }
                 }
                 when (val state = modelState) {
-                    is ModelLoadState.Loading -> {
+                    CharacterModelState.Loading -> {
                         Column(
                             modifier = Modifier.align(Alignment.Center).padding(24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            CircularProgressIndicator(progress = { state.progress.fraction })
+                            CircularProgressIndicator()
                             Spacer(Modifier.height(12.dp))
                             Text("Loading 3D character...", color = Color.White)
-                            Text(
-                                "${(state.progress.fraction * 100).toInt()}%",
-                                color = Color(0xFF9EACCC)
-                            )
                         }
                     }
-                    is ModelLoadState.Failed -> {
+                    is CharacterModelState.Failed -> {
                         Column(
                             modifier = Modifier.align(Alignment.Center).padding(24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text("Could not load this 3D model.", color = Color.White)
                             Text(
-                                state.error.localizedMessage
-                                    ?: state.error.javaClass.simpleName,
+                                state.message,
                                 color = Color(0xFFFFA6A6),
                                 maxLines = 4,
                                 overflow = TextOverflow.Ellipsis
@@ -220,7 +220,7 @@ private fun RealMotionApp() {
                             Button(onClick = { retryToken++ }) { Text("Retry") }
                         }
                     }
-                    is ModelLoadState.Ready -> {
+                    is CharacterModelState.Ready -> {
                         Column(
                             modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -242,7 +242,7 @@ private fun RealMotionApp() {
                         }
                     }
                 }
-                if (modelState is ModelLoadState.Ready) {
+                if (modelState is CharacterModelState.Ready) {
                     Surface(
                         modifier = Modifier.align(Alignment.BottomCenter).padding(10.dp),
                         color = Color(0xCC202B45), shape = RoundedCornerShape(50)
@@ -255,7 +255,7 @@ private fun RealMotionApp() {
                         )
                     }
                 }
-                if (modelState !is ModelLoadState.Ready && modelState !is ModelLoadState.Failed) {
+                if (modelState == CharacterModelState.Loading) {
                     Column(modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)) {
                         Text("OFFLINE CHARACTER", color = Color(0xFF9EACCC), fontSize = 11.sp)
                     }
@@ -376,6 +376,54 @@ private fun RealMotionApp() {
             )
         }
     }
+}
+
+@Composable
+private fun rememberCharacterModelState(
+    modelLoader: ModelLoader,
+    fileLocation: String,
+    resourceResolver: (String) -> String
+): CharacterModelState {
+    val state = produceState<CharacterModelState>(
+        initialValue = CharacterModelState.Loading,
+        key1 = modelLoader,
+        key2 = fileLocation
+    ) {
+        value = CharacterModelState.Loading
+        try {
+            val instance = modelLoader.loadModelInstance(fileLocation, resourceResolver)
+            value = if (instance != null) {
+                CharacterModelState.Ready(instance)
+            } else {
+                CharacterModelState.Failed(
+                    "SceneView could not read or parse this model. Check the file format and glTF resources."
+                )
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: IOException) {
+            value = CharacterModelState.Failed(
+                error.localizedMessage ?: "The model file could not be read."
+            )
+        } catch (error: SecurityException) {
+            value = CharacterModelState.Failed(
+                error.localizedMessage ?: "Android denied access to the model file."
+            )
+        } catch (error: IllegalArgumentException) {
+            value = CharacterModelState.Failed(
+                error.localizedMessage ?: "The model file is invalid or incomplete."
+            )
+        } catch (error: Exception) {
+            value = CharacterModelState.Failed(
+                error.localizedMessage ?: "SceneView encountered an error while loading the model."
+            )
+        }
+    }.value
+    val instance = (state as? CharacterModelState.Ready)?.instance
+    DisposableEffect(modelLoader, instance) {
+        onDispose { instance?.let { modelLoader.destroyModel(it.model) } }
+    }
+    return state
 }
 
 private fun importModel(context: Context, selectedUris: List<Uri>): ImportedModel {
