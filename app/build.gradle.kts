@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.realmotion.studio"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.realmotion.studio"
@@ -32,6 +32,6 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
-    implementation("io.github.sceneview:sceneview:4.84.0")
+    implementation("io.github.sceneview:sceneview:4.10.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
