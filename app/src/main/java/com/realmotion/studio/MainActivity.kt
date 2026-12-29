@@ -24,7 +24,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.sceneview.ModelLoadState
-import io.github.sceneview.SceneStage
 import io.github.sceneview.SceneView
 import io.github.sceneview.math.Position
 import io.github.sceneview.node.ModelNode as ModelNodeImpl
@@ -165,7 +164,6 @@ private fun RealMotionApp() {
                     modifier = Modifier.fillMaxSize(),
                     engine = engine,
                     modelLoader = modelLoader,
-                    stage = SceneStage.Studio,
                     onFrame = { if (!hasRenderedFrame) hasRenderedFrame = true }
                 ) {
                     modelInstance?.let { instance ->

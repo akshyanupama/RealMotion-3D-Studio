@@ -32,7 +32,7 @@ The pack licenses and source details are recorded in [`THIRD_PARTY_NOTICES.md`](
 
 ## Build
 
-Use JDK 21, Android SDK API 37, and Gradle 9.6.0:
+Use JDK 21, Android SDK API 36, and Gradle 9.6.0:
 
 ```sh
 gradle assembleDebug
